@@ -42,7 +42,7 @@ jobs:
       - name: Install packages
         run: |
           install.packages(c("pak","fredr", "here","dplyr","lubridate"))
-          pak::pak("NEFSC/READ_EDAB_SOE_Workflows/")
+          pak::pak("NEFSC/READ_EDAB_SOE_Workflows")
         shell: Rscript {0}
 
       - name: Read, pull, and compare
