@@ -6,9 +6,6 @@
 name: FRED
 
 on:
-  push:
-    branch:
-      - build/i116-fred-workflow
   schedule:
     # uses UTC/GMT time (+ 5 hrs)
     - cron: "0 0 15 * *" # Every Month (Day 15) at 0000 hrs = 0500 UTC. CPIAUCSL updates on 10th
