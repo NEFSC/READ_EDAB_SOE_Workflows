@@ -213,6 +213,8 @@ The rds file name is hardcoded as `menhaden.rds`
 
 ## `stocksmart` Based Indicators
 
+### stock status
+
 To run the "workflow" below, it is assumed that the `stocksmart` R package has been updated to include recent assessment data.
 
 *Note: the following function resides in the folder `data-raw` and is NOT part of the package*
@@ -224,6 +226,21 @@ workflow_stock_status(input_path_decoder, output_path_indicators)
 * `input_path_decoder` is the path to static data set `EDAB_Datasets/decoder.csv`.
 * `output_path_indicators` is the path to folder where indicator data should be saved, `EDAB_Indicators`.
 The rds file name is hardcoded as `stock_status.rds` to match the `ecodata` package dataset
+
+### stock status time series
+
+To run the "workflow" below, it is assumed that the `stocksmart` R package has been updated to include recent assessment data.
+
+*Note: the following function resides in the folder `data-raw` and is NOT part of the package*
+
+```
+workflow_stock_status_timeseries(input_path_present_key, input_path_historic_key, output_path_indicators)
+```
+
+* `input_path_present_key` is the path to data set documenting whether the most recent MSY units are suitable for analysis `EDAB_Resources/static_workflow_inputs/msy_conversions_present_reviewed.csv`.
+* `input_path_historic_key` is the path to data set documenting whether all MSY units are suitable for analysis `EDAB_Resources/static_workflow_inputs/msy_conversions_historic_reviewed.csv`.
+* `output_path_indicators` is the path to folder where indicator data should be saved, `EDAB_Indicators`.
+The rds file name is hardcoded as `stock_status_timeseries.rds` to match the `ecodata` package dataset
 
 
 ## Oceanographic Indicators
