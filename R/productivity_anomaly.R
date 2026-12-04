@@ -650,19 +650,30 @@ create_productivity_anomaly <- function(
   message("Pulling and tidying stockSMART data")
 
   # following https://github.com/NOAA-EDAB/stockstatusindicator/blob/master/MultisppRec2024.Rmd
-  # old script adds prelim assessment data which is now in stockSMART
+  # MTG 12/04/2026 - We decided to no longer patch stockSMART data, taking it as is
 
   ## get stocksmart info -----------------------
 
-  # reinstall stocksmart to be sure we are getting the latest data
-  pak::pak("NOAA-EDAB/stocksmart")
+  # pull the latest assessment data for the focal species
+  itis_codes <- ecodata::species_groupings |>
+    dplyr::filter(COMNAME %in% species2include) |>
+    dplyr::pull(ITISSPP) |>
+    stats::na.omit() |>
+    unique()
 
-  NErec <- stocksmart::stockAssessmentData |>
+  stock_ts <- stocksmart::get_species_stock_data(itis = itis_codes)$stock_ts |>
+    dplyr::rename(
+      StockName = stock_name, StockArea = stock_area,
+      RegionalEcosystem = regional_ecosystem, AssessmentYear = assessment_year,
+      Metric = metric, Description = description, Units = units,
+      Year = year, Value = value
+    )
+
+  NErec <- stock_ts |>
     dplyr::filter(
       RegionalEcosystem == "Northeast Shelf",
       Metric == "Recruitment"
     ) |>
-    # dplyr::full_join(patchRec) |>
     dplyr::group_by(StockName) |>
     dplyr::filter(AssessmentYear == max(AssessmentYear)) |>
     dplyr::ungroup()
@@ -671,12 +682,11 @@ create_productivity_anomaly <- function(
     dplyr::select(StockName, StockArea, Description, Units) |>
     dplyr::distinct()
 
-  NEbio <- stocksmart::stockAssessmentData |>
+  NEbio <- stock_ts |>
     dplyr::filter(
       RegionalEcosystem == "Northeast Shelf",
       Metric == "Abundance"
     ) |>
-    # dplyr::full_join(patchBio) |>
     dplyr::group_by(StockName) |>
     dplyr::filter(AssessmentYear == max(AssessmentYear)) |>
     dplyr::ungroup()
