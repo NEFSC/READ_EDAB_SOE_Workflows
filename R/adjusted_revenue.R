@@ -51,15 +51,15 @@
 #'
 
 adjusted_revenue <- function(
-    comland_data,
-    channel,
-    ref_year,
-    ref_month = 1,
-    start_year = 2020,
-    drop_unpriced = FALSE
+  comland_data,
+  channel,
+  ref_year,
+  ref_month = 1,
+  start_year = 2020,
+  drop_unpriced = FALSE
 ) {
   lbstomt <- 0.000453592 # metric tons per pound
-  
+
   # 1. Price per metric ton by year, month and NESPP3 ----
   # monthly average price per pound by ITIS, mapped to NESPP3
   prices <- DBI::dbGetQuery(
@@ -67,7 +67,7 @@ adjusted_revenue <- function(
     "select * from NEFSC_GARFO.CFDRS_AVG_PRICE_TST"
   )
   itis <- DBI::dbGetQuery(channel, "select * from CAMS_GARFO.CFG_ITIS")
-  
+
   price_mt <- prices |>
     dplyr::left_join(itis, by = c("VALID_ITIS" = "ITIS_TSN")) |>
     tibble::as_tibble() |>
@@ -83,7 +83,7 @@ adjusted_revenue <- function(
       pricepmt = mean(PRICEPP, na.rm = TRUE) / lbstomt,
       .groups = "drop"
     )
-  
+
   # 2. Deflator reference value (same series comlandr uses for the pull) ----
   fred_path <- system.file("extdata/fred/fred.rds", package = "comlandr")
   if (fred_path == "") {
@@ -101,9 +101,14 @@ adjusted_revenue <- function(
     dplyr::filter(YEAR == ref_year, MONTH == ref_month) |>
     dplyr::pull(defl)
   if (length(reference) != 1 || is.na(reference)) {
-    stop("No deflator value for reference year/month ", ref_year, "/", ref_month)
+    stop(
+      "No deflator value for reference year/month ",
+      ref_year,
+      "/",
+      ref_month
+    )
   }
-  
+
   # 3. Fill missing values from start_year on ----
   orig_cols <- names(comland_data$comland)
   cl <- comland_data$comland |>
@@ -114,7 +119,7 @@ adjusted_revenue <- function(
       .MONTH = as.numeric(MONTH),
       .NESPP3 = as.numeric(NESPP3)
     )
-  
+
   filled <- cl |>
     dplyr::left_join(
       price_mt,
@@ -132,7 +137,7 @@ adjusted_revenue <- function(
   if (nrow(filled) != nrow(cl)) {
     stop("Joining prices changed the number of landings records")
   }
-  
+
   # 4. Summarise the adjustment and return ----
   summary <- filled |>
     dplyr::filter(.fill) |>
@@ -149,16 +154,16 @@ adjusted_revenue <- function(
       start_year = start_year,
       dropped_unpriced = drop_unpriced
     )
-  
+
   if (drop_unpriced) {
     filled <- filled |> dplyr::filter(!(.fill & is.na(SPPVALUE)))
   }
-  
+
   comland_data$comland <- filled |>
     dplyr::arrange(.row) |>
     dplyr::select(dplyr::all_of(orig_cols)) |>
     data.table::as.data.table()
   comland_data$revenue_adjustment <- summary
-  
+
   return(comland_data)
 }
