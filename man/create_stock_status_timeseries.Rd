@@ -20,6 +20,15 @@ ecodata::stock_status_timeseries data frame
 \description{
 Function to create B/Bmsy and F/Fmsy time series from \code{stocksmart}
 }
+\note{
+The input keys are used to filter the \code{StockSmart} data based on unit matching between the MSY value and the timeseries unit.
+Input keys are created with:
+\dontrun{
+create_msy_present(type = "for_review")
+create_msy_historic(type = "for_review")
+}
+and then edited by hand to add columns \code{units_match} and \code{can_be_converted}.
+}
 \examples{
 \dontrun{
 # create the ecodata::stock_status_timeseries indicator
