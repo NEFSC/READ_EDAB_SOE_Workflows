@@ -663,10 +663,15 @@ create_productivity_anomaly <- function(
 
   stock_ts <- stocksmart::get_species_stock_data(itis = itis_codes)$stock_ts |>
     dplyr::rename(
-      StockName = stock_name, StockArea = stock_area,
-      RegionalEcosystem = regional_ecosystem, AssessmentYear = assessment_year,
-      Metric = metric, Description = description, Units = units,
-      Year = year, Value = value
+      StockName = stock_name,
+      StockArea = stock_area,
+      RegionalEcosystem = regional_ecosystem,
+      AssessmentYear = assessment_year,
+      Metric = metric,
+      Description = description,
+      Units = units,
+      Year = year,
+      Value = value
     )
 
   NErec <- stock_ts |>
@@ -823,21 +828,42 @@ create_productivity_anomaly <- function(
   # Back to reproducing ecodata::get_productivity_anomaly.R -------------------
 
   prod_assess1 <- AssessFishProdAnomaly |>
-    tidyr::separate(StockName, into = c("Stock", "Region"), sep = "-") |>
+    tidyr::separate(
+      StockName,
+      into = c("Stock", "Region"),
+      sep = " - ",
+      extra = "merge"
+    ) |>
     dplyr::mutate(
       EPU = dplyr::recode(
         Region,
-        " Gulf of Maine / Georges Bank" = "NE",
-        " Gulf of Maine / Cape Hatteras" = "ALL",
-        " Mid" = "MA",
-        " Atlantic Coast" = "ALL",
-        " Georges Bank" = "NE",
-        " Northwestern Atlantic Coast" = "ALL",
-        " Gulf of Maine" = "NE",
-        " Southern New England / Mid" = "MA",
-        " Cape Cod / Gulf of Maine" = "NE"
+        "Gulf of Maine / Georges Bank" = "NE",
+        "Gulf of Maine / Cape Hatteras" = "ALL",
+        "Mid-Atlantic Coast" = "MA",
+        "Atlantic Coast" = "ALL",
+        "Georges Bank" = "NE",
+        "Eastern Georges Bank" = "NE",
+        "Northwestern Atlantic Coast" = "ALL",
+        "Gulf of Maine" = "NE",
+        "Eastern Gulf of Maine" = "NE",
+        "Western Gulf of Maine" = "NE",
+        # NEFMC-managed cod unit; belongs in the New England report
+        "Southern New England" = "NE",
+        "Southern New England / Mid-Atlantic" = "MA",
+        "Cape Cod / Gulf of Maine" = "NE"
       )
     ) |>
+    # keep the stock area for species with more than one stock
+    # (no "-" in the label: ecodata's plot function splits Var on "-")
+    dplyr::group_by(Stock) |>
+    dplyr::mutate(
+      Stock = if (dplyr::n_distinct(Region) > 1) {
+        paste0(Stock, " (", gsub("-", " ", Region), ")")
+      } else {
+        Stock
+      }
+    ) |>
+    dplyr::ungroup() |>
     tidyr::pivot_longer(
       cols = c(
         "spawners_biom_lag0",
@@ -854,12 +880,21 @@ create_productivity_anomaly <- function(
       values_to = "Value"
     ) |>
     dplyr::mutate(
-      Var = paste0(Stock, "-", Var, "-Assessment"),
+      Var = paste0(Stock, " -", Var, "-Assessment"),
       Time = YEAR,
       Units = c("NA")
     ) |>
     dplyr::ungroup() |>
     dplyr::select(Time, Var, Value, EPU, Units)
+
+  # stop if a stock area isn't mapped to an EPU above
+  unmapped <- setdiff(unique(prod_assess1$EPU), c("NE", "MA", "ALL"))
+  if (length(unmapped) > 0) {
+    stop(
+      "Stock area(s) not mapped to an EPU: ",
+      paste(unmapped, collapse = ", ")
+    )
+  }
 
   # combining into final product ------------------------------
   message("Combining final product")
@@ -885,6 +920,8 @@ create_productivity_anomaly <- function(
         stringr::str_remove("^NE LME\\s+") |>
         # keep text before "_" or " -"
         stringr::str_extract("^[^_-]+") |>
+        # drop the stock area added for multi-stock species
+        stringr::str_remove("\\s*\\(.*\\)") |>
         # trim leading/trailing whitespace
         stringr::str_trim() |>
         # force to all caps to match species_groupings
