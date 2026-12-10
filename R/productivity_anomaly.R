@@ -232,6 +232,26 @@ create_productivity_anomaly <- function(
 
   # survdat1 passed to calc_rec
 
+  # end the series in the last year with both spring and fall tows
+  # (r/s pairs year Y spawners with year Y + 1 recruits within each season,
+  # so a year with only one season isn't comparable with the rest)
+  complete_years <- survdat1 |>
+    dplyr::distinct(YEAR, SEASON) |>
+    dplyr::group_by(YEAR) |>
+    dplyr::summarise(
+      complete = all(c("SPRING", "FALL") %in% SEASON),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(complete) |>
+    dplyr::pull(YEAR)
+  end.year <- max(complete_years[complete_years <= end.year])
+  lead.year <- if ((end.year + 1) %in% complete_years) {
+    end.year + 1
+  } else {
+    end.year
+  }
+  message("Using end year ", end.year)
+
   # Calculate the mean length at age-1 for species
   # with age data
   message("estimating length cut-off for age-1 fish")
@@ -277,7 +297,7 @@ create_productivity_anomaly <- function(
     dplyr::left_join(df_len_at_age1_epu, by = c("COMNAME", "SCINAME")) |>
     dplyr::group_by(COMNAME, SCINAME) |>
     dplyr::filter(EPU %in% c("MAB", "GB", "GOM")) |>
-    dplyr::filter(YEAR >= (1980 - 1), YEAR <= end.year + 1) |>
+    dplyr::filter(YEAR >= (1980 - 1), YEAR <= lead.year) |>
     dplyr::group_by(COMNAME) |>
     dplyr::group_by(EPU) |>
     dplyr::mutate(
@@ -449,7 +469,7 @@ create_productivity_anomaly <- function(
     dplyr::left_join(df_len_at_age1_epu, by = c("COMNAME", "SCINAME")) |>
     dplyr::group_by(COMNAME, SCINAME) |>
     dplyr::filter(EPU %in% c("MAB", "GB", "GOM")) |>
-    dplyr::filter(YEAR >= (1980 - 1), YEAR <= end.year + 1) |>
+    dplyr::filter(YEAR >= (1980 - 1), YEAR <= lead.year) |>
     dplyr::group_by(COMNAME) |>
     dplyr::mutate(
       rank_LENGTH = dplyr::cume_dist(LENGTH),
