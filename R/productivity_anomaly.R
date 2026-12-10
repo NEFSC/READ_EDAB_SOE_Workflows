@@ -298,8 +298,7 @@ create_productivity_anomaly <- function(
     dplyr::group_by(COMNAME, SCINAME) |>
     dplyr::filter(EPU %in% c("MAB", "GB", "GOM")) |>
     dplyr::filter(YEAR >= (1980 - 1), YEAR <= lead.year) |>
-    dplyr::group_by(COMNAME) |>
-    dplyr::group_by(EPU) |>
+    dplyr::group_by(COMNAME, EPU) |>
     dplyr::mutate(
       rank_LENGTH = dplyr::cume_dist(LENGTH),
       NUMLEN = as.numeric(NUMLEN),
