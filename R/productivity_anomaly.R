@@ -425,7 +425,7 @@ create_productivity_anomaly <- function(
       spawner_wl_res_anom = (spawner_wl_res -
         mean(spawner_wl_res, na.rm = TRUE)) /
         sd(spawner_wl_res, na.rm = TRUE),
-      recruit_wl_res_lead1 = dplyr::lag(recruit_wl_res, n = 1),
+      recruit_wl_res_lead1 = dplyr::lead(recruit_wl_res, n = 1),
       recruit_wl_res_lead1_anom = (recruit_wl_res_lead1 -
         mean(recruit_wl_res_lead1, na.rm = TRUE)) /
         sd(recruit_wl_res_lead1, na.rm = TRUE)
@@ -593,7 +593,7 @@ create_productivity_anomaly <- function(
       spawner_wl_res_anom = (spawner_wl_res -
         mean(spawner_wl_res, na.rm = TRUE)) /
         sd(spawner_wl_res, na.rm = TRUE),
-      recruit_wl_res_lead1 = dplyr::lag(recruit_wl_res, n = 1),
+      recruit_wl_res_lead1 = dplyr::lead(recruit_wl_res, n = 1),
       recruit_wl_res_lead1_anom = (recruit_wl_res_lead1 -
         mean(recruit_wl_res_lead1, na.rm = TRUE)) /
         sd(recruit_wl_res_lead1, na.rm = TRUE)
@@ -785,7 +785,7 @@ create_productivity_anomaly <- function(
       SSBkg = dplyr::case_when(
         Units == "Thousand Metric Tons" ~ Value * 1000000,
         Units == "Metric Tons" ~ Value * 1000,
-        Units == "Million Pups" ~ Value * 10000000 / 2,
+        Units == "Million Pups" ~ Value * 500000,
         TRUE ~ as.numeric(NA)
       )
       #AgeRec = as.numeric(stringr::str_extract(Description, "(\\d)+")),
@@ -827,7 +827,7 @@ create_productivity_anomaly <- function(
         sd(logr_abund, na.rm = TRUE),
       logs_biom_anom = (logs_biom - mean(logs_biom, na.rm = TRUE)) /
         sd(logs_biom, na.rm = TRUE),
-      logrs_anom = (rs - mean(rs, na.rm = TRUE)) / sd(rs, na.rm = TRUE),
+      logrs_anom = (logrs - mean(logrs, na.rm = TRUE)) / sd(logrs, na.rm = TRUE),
     ) |>
     # Remove year before minimum and year after maximum
     dplyr::filter(YEAR >= min_year, YEAR <= max_year) |>
