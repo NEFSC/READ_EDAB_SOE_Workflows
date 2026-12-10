@@ -827,7 +827,8 @@ create_productivity_anomaly <- function(
         sd(logr_abund, na.rm = TRUE),
       logs_biom_anom = (logs_biom - mean(logs_biom, na.rm = TRUE)) /
         sd(logs_biom, na.rm = TRUE),
-      logrs_anom = (logrs - mean(logrs, na.rm = TRUE)) / sd(logrs, na.rm = TRUE),
+      logrs_anom = (logrs - mean(logrs, na.rm = TRUE)) /
+        sd(logrs, na.rm = TRUE),
     ) |>
     # Remove year before minimum and year after maximum
     dplyr::filter(YEAR >= min_year, YEAR <= max_year) |>
