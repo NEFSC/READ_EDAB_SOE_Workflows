@@ -57,7 +57,7 @@ create_stock_status_timeseries <- function(
       common_name,
       stock_area,
       jurisdiction,
-      assessment_year,
+      last_data_year,
       f_over_fmsy,
       b_over_bmsy
     ) |>
@@ -72,7 +72,7 @@ create_stock_status_timeseries <- function(
         metric == "b_over_bmsy" ~ "b_bmsy"
       )
     ) |>
-    dplyr::rename(year = assessment_year)
+    dplyr::rename(year = last_data_year)
 
   ### easy time series -- most recent interpretation of msys time series ----
 
