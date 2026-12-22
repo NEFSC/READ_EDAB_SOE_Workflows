@@ -16,6 +16,11 @@ reference:
 - contents:
   - missing_revenue_check
   - adjusted_revenue
+  - clean_commercial_data
+  - clean_menhaden_data
+  - create_comdat_automated
+  - get_reference_period
+  - check_indicator
 - title: "Commercial fishing indicators"
   desc: "Indicators that use commercial fishing data"
 - contents:
