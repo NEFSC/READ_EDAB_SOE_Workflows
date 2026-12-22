@@ -27,7 +27,6 @@
 
 workflow_stock_status <- function(
   input_path_present_key,
-  input_path_historic_key,
   output_path_indicators = NULL
 ) {
   # Add check to skip input_path_decoder workflow if data not present
@@ -36,8 +35,7 @@ workflow_stock_status <- function(
       if (
         !all(
           !is.null(output_path_indicators),
-          file.exists(input_path_present_key),
-          file.exists(input_path_historic_key)
+          file.exists(input_path_present_key)
         )
       ) {
         stop("Incorrect file path or file missing")
@@ -46,8 +44,7 @@ workflow_stock_status <- function(
       # calculate indicator
 
       indicatorData <- SOEworkflows::create_stock_status_timeseries(
-        input_path_present_key = input_path_present_key,
-        input_path_historic_key = input_path_historic_key
+        input_path_present_key = input_path_present_key
       )
       # write data to file
       saveRDS(

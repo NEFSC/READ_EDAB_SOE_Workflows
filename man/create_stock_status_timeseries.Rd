@@ -5,14 +5,11 @@
 \title{Function to create B/Bmsy and F/Fmsy time series from \code{stocksmart}}
 \usage{
 create_stock_status_timeseries(
-  input_path_present_key = here::here("data-raw/msy_conversions_present_reviewed.csv"),
-  input_path_historic_key = here::here("data-raw/msy_conversions_historic_reviewed.csv")
+  input_path_present_key = here::here("data-raw/msy_conversions_present_reviewed.csv")
 )
 }
 \arguments{
 \item{input_path_present_key}{Character string. Full path to a key indicating which stocks have matching units for the most recent assessment data}
-
-\item{input_path_historic_key}{Character string. Full path to a key indicating which assessments to drop from the historic time series due to unit mismatches}
 }
 \value{
 ecodata::stock_status_timeseries data frame
@@ -25,7 +22,6 @@ The input keys are used to filter the \code{StockSmart} data based on unit match
 Input keys are created with:
 \dontrun{
 create_msy_present(type = "for_review")
-create_msy_historic(type = "for_review")
 }
 and then edited by hand to add columns \code{units_match} and \code{can_be_converted}.
 }
