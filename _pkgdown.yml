@@ -11,6 +11,16 @@ reference:
   desc: "Pull underlying data for indicators"
 - contents:
   - starts_with("get_")
+- title: "Commercial data patches"
+  desc: "Temporary fixes applied to the commercial pull until the source data are corrected"
+- contents:
+  - missing_revenue_check
+  - adjusted_revenue
+  - clean_commercial_data
+  - clean_menhaden_data
+  - create_comdat_automated
+  - get_reference_period
+  - check_indicator
 - title: "Commercial fishing indicators"
   desc: "Indicators that use commercial fishing data"
 - contents:

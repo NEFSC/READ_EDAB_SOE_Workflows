@@ -42,14 +42,15 @@ Imports:
     janitor,
     NEFSCspatial,
     ncdf4,
-    lubridate
+    lubridate,
+    DBI
 Remotes:
   NOAA-EDAB/survdat,
   NOAA-EDAB/stocksmart,
   NOAA-EDAB/comlandr,
   NEesp2=NEFSC/READ-EDAB-NEesp2,
   NEFSCspatial=NEFSC/NEFSC-Spatial
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2
 Suggests: 
     knitr,
     rmarkdown
