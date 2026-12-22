@@ -232,6 +232,26 @@ create_productivity_anomaly <- function(
 
   # survdat1 passed to calc_rec
 
+  # end the series in the last year with both spring and fall tows
+  # (r/s pairs year Y spawners with year Y + 1 recruits within each season,
+  # so a year with only one season isn't comparable with the rest)
+  complete_years <- survdat1 |>
+    dplyr::distinct(YEAR, SEASON) |>
+    dplyr::group_by(YEAR) |>
+    dplyr::summarise(
+      complete = all(c("SPRING", "FALL") %in% SEASON),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(complete) |>
+    dplyr::pull(YEAR)
+  end.year <- max(complete_years[complete_years <= end.year])
+  lead.year <- if ((end.year + 1) %in% complete_years) {
+    end.year + 1
+  } else {
+    end.year
+  }
+  message("Using end year ", end.year)
+
   # Calculate the mean length at age-1 for species
   # with age data
   message("estimating length cut-off for age-1 fish")
@@ -277,9 +297,8 @@ create_productivity_anomaly <- function(
     dplyr::left_join(df_len_at_age1_epu, by = c("COMNAME", "SCINAME")) |>
     dplyr::group_by(COMNAME, SCINAME) |>
     dplyr::filter(EPU %in% c("MAB", "GB", "GOM")) |>
-    dplyr::filter(YEAR >= (1980 - 1), YEAR <= end.year + 1) |>
-    dplyr::group_by(COMNAME) |>
-    dplyr::group_by(EPU) |>
+    dplyr::filter(YEAR >= (1980 - 1), YEAR <= lead.year) |>
+    dplyr::group_by(COMNAME, EPU) |>
     dplyr::mutate(
       rank_LENGTH = dplyr::cume_dist(LENGTH),
       NUMLEN = as.numeric(NUMLEN),
@@ -405,7 +424,7 @@ create_productivity_anomaly <- function(
       spawner_wl_res_anom = (spawner_wl_res -
         mean(spawner_wl_res, na.rm = TRUE)) /
         sd(spawner_wl_res, na.rm = TRUE),
-      recruit_wl_res_lead1 = dplyr::lag(recruit_wl_res, n = 1),
+      recruit_wl_res_lead1 = dplyr::lead(recruit_wl_res, n = 1),
       recruit_wl_res_lead1_anom = (recruit_wl_res_lead1 -
         mean(recruit_wl_res_lead1, na.rm = TRUE)) /
         sd(recruit_wl_res_lead1, na.rm = TRUE)
@@ -449,7 +468,7 @@ create_productivity_anomaly <- function(
     dplyr::left_join(df_len_at_age1_epu, by = c("COMNAME", "SCINAME")) |>
     dplyr::group_by(COMNAME, SCINAME) |>
     dplyr::filter(EPU %in% c("MAB", "GB", "GOM")) |>
-    dplyr::filter(YEAR >= (1980 - 1), YEAR <= end.year + 1) |>
+    dplyr::filter(YEAR >= (1980 - 1), YEAR <= lead.year) |>
     dplyr::group_by(COMNAME) |>
     dplyr::mutate(
       rank_LENGTH = dplyr::cume_dist(LENGTH),
@@ -573,7 +592,7 @@ create_productivity_anomaly <- function(
       spawner_wl_res_anom = (spawner_wl_res -
         mean(spawner_wl_res, na.rm = TRUE)) /
         sd(spawner_wl_res, na.rm = TRUE),
-      recruit_wl_res_lead1 = dplyr::lag(recruit_wl_res, n = 1),
+      recruit_wl_res_lead1 = dplyr::lead(recruit_wl_res, n = 1),
       recruit_wl_res_lead1_anom = (recruit_wl_res_lead1 -
         mean(recruit_wl_res_lead1, na.rm = TRUE)) /
         sd(recruit_wl_res_lead1, na.rm = TRUE)
@@ -650,19 +669,35 @@ create_productivity_anomaly <- function(
   message("Pulling and tidying stockSMART data")
 
   # following https://github.com/NOAA-EDAB/stockstatusindicator/blob/master/MultisppRec2024.Rmd
-  # old script adds prelim assessment data which is now in stockSMART
+  # MTG 12/04/2026 - We decided to no longer patch stockSMART data, taking it as is
 
   ## get stocksmart info -----------------------
 
-  # reinstall stocksmart to be sure we are getting the latest data
-  pak::pak("NOAA-EDAB/stocksmart")
+  # pull the latest assessment data for the focal species
+  itis_codes <- ecodata::species_groupings |>
+    dplyr::filter(COMNAME %in% species2include) |>
+    dplyr::pull(ITISSPP) |>
+    stats::na.omit() |>
+    unique()
 
-  NErec <- stocksmart::stockAssessmentData |>
+  stock_ts <- stocksmart::get_species_stock_data(itis = itis_codes)$stock_ts |>
+    dplyr::rename(
+      StockName = stock_name,
+      StockArea = stock_area,
+      RegionalEcosystem = regional_ecosystem,
+      AssessmentYear = assessment_year,
+      Metric = metric,
+      Description = description,
+      Units = units,
+      Year = year,
+      Value = value
+    )
+
+  NErec <- stock_ts |>
     dplyr::filter(
       RegionalEcosystem == "Northeast Shelf",
       Metric == "Recruitment"
     ) |>
-    # dplyr::full_join(patchRec) |>
     dplyr::group_by(StockName) |>
     dplyr::filter(AssessmentYear == max(AssessmentYear)) |>
     dplyr::ungroup()
@@ -671,12 +706,11 @@ create_productivity_anomaly <- function(
     dplyr::select(StockName, StockArea, Description, Units) |>
     dplyr::distinct()
 
-  NEbio <- stocksmart::stockAssessmentData |>
+  NEbio <- stock_ts |>
     dplyr::filter(
       RegionalEcosystem == "Northeast Shelf",
       Metric == "Abundance"
     ) |>
-    # dplyr::full_join(patchBio) |>
     dplyr::group_by(StockName) |>
     dplyr::filter(AssessmentYear == max(AssessmentYear)) |>
     dplyr::ungroup()
@@ -750,7 +784,7 @@ create_productivity_anomaly <- function(
       SSBkg = dplyr::case_when(
         Units == "Thousand Metric Tons" ~ Value * 1000000,
         Units == "Metric Tons" ~ Value * 1000,
-        Units == "Million Pups" ~ Value * 10000000 / 2,
+        Units == "Million Pups" ~ Value * 500000,
         TRUE ~ as.numeric(NA)
       )
       #AgeRec = as.numeric(stringr::str_extract(Description, "(\\d)+")),
@@ -792,7 +826,8 @@ create_productivity_anomaly <- function(
         sd(logr_abund, na.rm = TRUE),
       logs_biom_anom = (logs_biom - mean(logs_biom, na.rm = TRUE)) /
         sd(logs_biom, na.rm = TRUE),
-      logrs_anom = (rs - mean(rs, na.rm = TRUE)) / sd(rs, na.rm = TRUE),
+      logrs_anom = (logrs - mean(logrs, na.rm = TRUE)) /
+        sd(logrs, na.rm = TRUE),
     ) |>
     # Remove year before minimum and year after maximum
     dplyr::filter(YEAR >= min_year, YEAR <= max_year) |>
@@ -813,21 +848,42 @@ create_productivity_anomaly <- function(
   # Back to reproducing ecodata::get_productivity_anomaly.R -------------------
 
   prod_assess1 <- AssessFishProdAnomaly |>
-    tidyr::separate(StockName, into = c("Stock", "Region"), sep = "-") |>
+    tidyr::separate(
+      StockName,
+      into = c("Stock", "Region"),
+      sep = " - ",
+      extra = "merge"
+    ) |>
     dplyr::mutate(
       EPU = dplyr::recode(
         Region,
-        " Gulf of Maine / Georges Bank" = "NE",
-        " Gulf of Maine / Cape Hatteras" = "ALL",
-        " Mid" = "MA",
-        " Atlantic Coast" = "ALL",
-        " Georges Bank" = "NE",
-        " Northwestern Atlantic Coast" = "ALL",
-        " Gulf of Maine" = "NE",
-        " Southern New England / Mid" = "MA",
-        " Cape Cod / Gulf of Maine" = "NE"
+        "Gulf of Maine / Georges Bank" = "NE",
+        "Gulf of Maine / Cape Hatteras" = "ALL",
+        "Mid-Atlantic Coast" = "MA",
+        "Atlantic Coast" = "ALL",
+        "Georges Bank" = "NE",
+        "Eastern Georges Bank" = "NE",
+        "Northwestern Atlantic Coast" = "ALL",
+        "Gulf of Maine" = "NE",
+        "Eastern Gulf of Maine" = "NE",
+        "Western Gulf of Maine" = "NE",
+        # NEFMC-managed cod unit; belongs in the New England report
+        "Southern New England" = "NE",
+        "Southern New England / Mid-Atlantic" = "MA",
+        "Cape Cod / Gulf of Maine" = "NE"
       )
     ) |>
+    # keep the stock area for species with more than one stock
+    # (no "-" in the label: ecodata's plot function splits Var on "-")
+    dplyr::group_by(Stock) |>
+    dplyr::mutate(
+      Stock = if (dplyr::n_distinct(Region) > 1) {
+        paste0(Stock, " (", gsub("-", " ", Region), ")")
+      } else {
+        Stock
+      }
+    ) |>
+    dplyr::ungroup() |>
     tidyr::pivot_longer(
       cols = c(
         "spawners_biom_lag0",
@@ -844,12 +900,21 @@ create_productivity_anomaly <- function(
       values_to = "Value"
     ) |>
     dplyr::mutate(
-      Var = paste0(Stock, "-", Var, "-Assessment"),
+      Var = paste0(Stock, " -", Var, "-Assessment"),
       Time = YEAR,
       Units = c("NA")
     ) |>
     dplyr::ungroup() |>
     dplyr::select(Time, Var, Value, EPU, Units)
+
+  # stop if a stock area isn't mapped to an EPU above
+  unmapped <- setdiff(unique(prod_assess1$EPU), c("NE", "MA", "ALL"))
+  if (length(unmapped) > 0) {
+    stop(
+      "Stock area(s) not mapped to an EPU: ",
+      paste(unmapped, collapse = ", ")
+    )
+  }
 
   # combining into final product ------------------------------
   message("Combining final product")
@@ -875,6 +940,8 @@ create_productivity_anomaly <- function(
         stringr::str_remove("^NE LME\\s+") |>
         # keep text before "_" or " -"
         stringr::str_extract("^[^_-]+") |>
+        # drop the stock area added for multi-stock species
+        stringr::str_remove("\\s*\\(.*\\)") |>
         # trim leading/trailing whitespace
         stringr::str_trim() |>
         # force to all caps to match species_groupings

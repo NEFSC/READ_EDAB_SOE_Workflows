@@ -17,6 +17,7 @@ reference:
   - create_bennet
   - create_comdat
   - create_stock_status
+  - create_stock_status_timeseries
 - title: "Survey based indicators"
   desc: "Indicators that use independent survey data"
 - contents:
